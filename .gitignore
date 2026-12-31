@@ -14,3 +14,5 @@ test/gate_level_netlist.v
 build/
 formal/**/*.smt2
 __pycache__/
+test/noc/sim_build*/
+test/noc/*.xml

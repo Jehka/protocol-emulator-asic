@@ -582,3 +582,68 @@ async def jtag_idcode_register_and_bypass(dut):
     assert j.value(byp, got) == 0b0110010
     assert tap.state == "RTI" and len(tap.rises) == len(j.cycles)
     assert min(b - a for a, b in zip(tap.rises, tap.rises[1:])) == 2 * half
+
+
+# ------------------------------------------- the chip as the device, not the master
+
+@cocotb.test()
+async def spi_device_answers_a_host(dut):
+    c = await chip(dut)
+    await c.load(program("spi_device"))
+    c.ext[1], c.ext[2], c.ext[3] = 0, 0, 1
+    await c.send([0x9A, 0x01, 0xFE])
+    await c.run()
+    rnd, seen, sent = random.Random(5), [], []
+
+    async def transfer(n, half, cut=0):
+        c.ext[3] = 0
+        await ClockCycles(dut.clk, 40)
+        for i in range(n):
+            b, r = rnd.randrange(256), 0
+            for k in range(7, -1, -1):
+                if cut and i == n - 1 and k < 8 - cut:
+                    break
+                c.ext[1] = b >> k & 1
+                await ClockCycles(dut.clk, half)
+                r = r << 1 | c.pins & 1
+                c.ext[2] = 1
+                await ClockCycles(dut.clk, half)
+                c.ext[2] = 0
+            else:
+                sent.append(b)
+                seen.append(r)
+        await ClockCycles(dut.clk, half)
+        c.ext[3] = 1
+        await ClockCycles(dut.clk, 40)
+    await transfer(2, 10)
+    await transfer(1, 10)                     # 0xFE was fetched and dropped: replies FF
+    await transfer(1, 30, cut=3)              # host gives up after 3 bits
+    await transfer(1, 10)                     # and the next byte is still aligned
+    assert seen == [0x9A, 0x01, 0xFF, 0xFF]
+    assert [d for _, d, _ in await c.capture()] == sent
+    assert int(dut.uio_oe.value) & 1 == 0, "MISO released when not selected"
+
+
+@cocotb.test()
+async def i2c_device_serves_the_other_engine(dut):
+    """Engine A is the master already checked against an independent target model."""
+    c = await chip(dut)
+    await c.load(program("i2c_master"), program("i2c_device"))
+    witness = I2CTarget(c, 0x7F)              # address never used: only records S and P
+    await c.send([0xBE, 0xEF, 0x01], 1)
+    await c.run(2)
+    await c.send([0xA0, 0, 0x07, 0, 0x3C, 0x20, 0xA1, 0, 0xFF, 0x80, 0xFF, 0x40])
+    await c.run(1)
+    while (await c.status())["run"]:
+        await ClockCycles(dut.clk, 500)
+    assert [d for _, d, _ in await c.capture(1)] == [0x07, 0x3C]
+    assert [d for k, d, _ in await c.capture() if k == 0] == [0xA0, 0x07, 0x3C, 0xA1, 0xBE, 0xEF]
+    assert witness.events[0] == "S" and witness.events[-1] == "P"
+    # another address: refused, and nothing recorded
+    await c.send([0xA2, 0, 0x55, 0x40])
+    await c.run(1)
+    while (await c.status())["run"]:
+        await ClockCycles(dut.clk, 500)
+    rec = await c.capture()
+    assert [d for k, d, _ in rec if k == 0] == [0xA2] and rec[-1][1] & 1 == 1
+    assert await c.capture(1) == []
