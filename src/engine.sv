@@ -2,8 +2,8 @@
 // engine.sv -- one protocol engine. ISA: docs/isa.md
 //
 // Timing contract: every instruction takes exactly one clock, plus its own
-// post-delay field, except DELAY n (n clocks) and the two that wait on the
-// outside world: WAIT and PULL. Pin outputs are registered.
+// post-delay field, except DELAY n (n clocks) and the three that wait on
+// something else: WAIT, PULL and SYNC. Pin outputs are registered.
 `default_nettype none
 module engine (
   input  wire         clk,
@@ -13,7 +13,7 @@ module engine (
   output logic        run_o,
   output logic        timeout_o,    // last WAIT timed out
   // program memory (combinational read)
-  output logic [4:0]  pc_o,
+  output logic [5:0]  pc_o,
   input  wire  [15:0] instr_i,
   // TX byte stream from host
   input  wire  [7:0]  tx_data_i,
@@ -23,6 +23,9 @@ module engine (
   output logic        cap_valid_o,
   output logic        cap_kind_o,   // 0 = received byte (PUSH), 1 = pin snapshot (CAP)
   output logic [7:0]  cap_data_o,
+  // rendezvous with the other engine: both leave SYNC on the same clock
+  output logic        at_sync_o,
+  input  wire         sync_go_i,
   // pins, already synchronised
   input  wire  [7:0]  pin_i,
   output logic [7:0]  pin_o,
@@ -31,7 +34,7 @@ module engine (
   localparam logic [2:0] OP_SET = 3'd0, OP_DIR = 3'd1, OP_WAIT = 3'd2, OP_DELAY = 3'd3,
                          OP_SHIFT = 3'd4, OP_JMP = 3'd5, OP_CAP = 3'd6, OP_SYS = 3'd7;
   localparam logic [2:0] SYS_HALT = 3'd0, SYS_PULL = 3'd1, SYS_PUSH = 3'd2,
-                         SYS_LDC = 3'd3, SYS_LDO = 3'd5;  // 4 = SYNC, reserved
+                         SYS_LDC = 3'd3, SYS_SYNC = 3'd4, SYS_LDO = 3'd5;
 
   logic [12:0] dly;          // clocks still to burn before the next instruction
   logic [13:0] wait_cnt;     // clocks spent in the current WAIT
@@ -61,7 +64,7 @@ module engine (
   wire  jpin = pin_i[ir[9:7]];
   always_comb
     unique case (ir[12:10])
-      3'd0:    take = 1'b1;
+      3'd0:    take = !ir[7] || osr[7];   // always, or `obit`: next bit to shift out
       3'd1:    take = (cnt != '0);
       3'd2:    take = timeout_o;
       3'd3:    take = !tx_valid_i;
@@ -79,7 +82,10 @@ module engine (
   wire in_bit  = pin_i[ir[10:8]];
 
   wire stall = (op == OP_WAIT && !wait_hit && !wait_to) ||
-               (op == OP_SYS && sub == SYS_PULL && !tx_valid_i);
+               (op == OP_SYS && sub == SYS_PULL && !tx_valid_i) ||
+               (op == OP_SYS && sub == SYS_SYNC && !sync_go_i);
+
+  assign at_sync_o   = exec && op == OP_SYS && sub == SYS_SYNC;
 
   assign tx_ready_o  = exec && op == OP_SYS && sub == SYS_PULL;
   assign cap_valid_o = exec && (op == OP_CAP || (op == OP_SYS && sub == SYS_PUSH));
@@ -101,7 +107,7 @@ module engine (
       end else if (exec) begin
         if (!stall) begin
           pc_o <= pc_o + 1'b1;
-          if (pc_o == 5'd31) run_o <= 1'b0;   // running off the end halts, never wraps
+          if (pc_o == 6'd63) run_o <= 1'b0;   // running off the end halts, never wraps
         end
         unique case (op)
           OP_SET: begin
@@ -131,7 +137,7 @@ module engine (
             dly <= {11'd0, ir[1:0]};
           end
           OP_JMP: begin
-            if (take) begin pc_o <= ir[4:0]; run_o <= 1'b1; end
+            if (take) begin pc_o <= ir[5:0]; run_o <= 1'b1; end
             if (ir[12:10] == 3'd1 && cnt != '0) cnt <= cnt - 1'b1;
           end
           OP_SYS:
@@ -140,7 +146,7 @@ module engine (
               SYS_PULL: if (tx_valid_i) osr <= tx_data_i;
               SYS_LDC:  cnt <= ir[7:0];
               SYS_LDO:  osr <= ir[7:0];
-              default: ;      // PUSH handled above; SYNC is a no-op until engine 2 exists
+              default: ;      // PUSH and SYNC act through the assigns above
             endcase
           default: ;          // CAP
         endcase

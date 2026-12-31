@@ -6,3 +6,5 @@ what the AI produced, what I checked or changed.
 | Date | AI produced | Reviewed / changed by me |
 |---|---|---|
 | 2026-12-31 | Claude: v0 instruction set, engine, host SPI, assembler, 4 programs, 12 system tests, FIFO proof, docs | TODO |
+| 2026-12-31 | Claude: second engine, sync, shared pins, 64-word programs, full I2C, two fault injectors, 6 more tests, engine proof, trial layout | TODO |
+| 2026-12-31 | Claude: JTAG program, `asm/jtag.py`, TAP model and test. No RTL change | TODO |

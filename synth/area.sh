@@ -6,6 +6,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${LIB:?set LIB to the sg13cmos5l typ liberty file}"
 Y=$(command -v yosys || command -v yowasp-yosys)
-"$Y" -p "read_liberty -lib $LIB; read_verilog -sv src/sync_fifo.sv src/engine.sv src/host_spi.sv src/tt_um_jehka_protoemu.sv; \
+"$Y" -p "read_liberty -lib $LIB; read_verilog -sv src/sync_fifo.sv src/engine.sv src/channel.sv src/host_spi.sv src/tt_um_jehka_protoemu.sv; \
   synth -flatten -top tt_um_jehka_protoemu; dfflibmap -liberty $LIB; abc -liberty $LIB; opt_clean -purge; \
   check; stat -liberty $LIB; write_verilog -noattr ${NETLIST:-/dev/null}" | tee /tmp/area.log | sed -n '/Printing statistics/,$p'

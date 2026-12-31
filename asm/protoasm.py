@@ -6,7 +6,8 @@ usage: protoasm.py prog.pasm [-D NAME=VALUE ...]     prints a hex listing
 """
 import ast, operator, re, sys
 
-CONDS = {"always": 0, "djnz": 1, "timeout": 2, "txempty": 3, "high": 4, "low": 5, "bit": 6, "txne": 7}
+CONDS = {"always": 0, "djnz": 1, "timeout": 2, "txempty": 3, "high": 4, "low": 5, "bit": 6, "txne": 7,
+         "obit": 0}  # obit shares code 0 with always, told apart by bit 7
 WAITS = {"low": 0, "high": 1, "fall": 2, "rise": 3}
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.FloorDiv: operator.floordiv}
 
@@ -56,8 +57,8 @@ def assemble(src, defines=None):
             raise AsmError(f"line {no}: {e}") from None
     if defines:
         raise AsmError(f"no .equ for {', '.join(defines)}")
-    if len(lines) > 32:
-        raise AsmError(f"program is {len(lines)} instructions, limit is 32")
+    if len(lines) > 64:
+        raise AsmError(f"program is {len(lines)} instructions, limit is 64")
     out = []
     for no, line in lines:
         try:
@@ -134,7 +135,7 @@ def _encode(line, names, labels):
         c = args[0].split() if len(args) == 2 else ["always"]
         if c[0] not in CONDS or (len(c) == 2) != (c[0] in ("high", "low")):
             raise AsmError(f"bad condition '{args[0]}'")
-        return 5 << 13 | CONDS[c[0]] << 10 | (pin(c[1]) if len(c) == 2 else 0) << 7 | labels[args[-1]]
+        return 5 << 13 | CONDS[c[0]] << 10 | (pin(c[1]) if len(c) == 2 else c[0] == "obit") << 7 | labels[args[-1]]
     if op in ("ldc", "ldo"):
         want(1)
         return 7 << 13 | (3 if op == "ldc" else 5) << 10 | num(args[0], 0, 255, "value")
@@ -158,4 +159,4 @@ if __name__ == "__main__":
         sys.exit(f"{a.file}: {e}")
     for i, w in enumerate(words):
         print(f"{i:02d}  {w:04x}")
-    print(f"; {len(words)}/32 instructions", file=sys.stderr)
+    print(f"; {len(words)}/64 instructions", file=sys.stderr)
