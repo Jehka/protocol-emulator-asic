@@ -26,7 +26,11 @@ int main(void) {
     GT_CTRL |= 1u;
     DATA2 = out; DIRM2 = 0xFu; OEN2 = 0xFu;
     printf("\r\n--- protocol emulator joins miniNOC ---\r\n");
-    int bad = noc_demo(1);
-    fflush(stdout);
-    for (;;) { (void)bad; }
+    for (unsigned round = 1, passed = 0;; round++) {     /* until the power goes off */
+        printf("\r\n=== round %u, %u passed ===\r\n", round, passed);
+        if (!noc_demo(1)) { passed++; continue; }
+        printf("Link down. Trying again in a second.\r\n");
+        fflush(stdout);
+        for (uint32_t t = GT_LO; GT_LO - t < 333000000u;) {}
+    }
 }
