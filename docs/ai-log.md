@@ -9,3 +9,4 @@ what the AI produced, what I checked or changed.
 | 2026-12-31 | Claude: second engine, sync, shared pins, 64-word programs, full I2C, two fault injectors, 6 more tests, engine proof, trial layout | TODO |
 | 2026-12-31 | Claude: JTAG program, `asm/jtag.py`, TAP model and test. No RTL change | TODO |
 | 2026-12-31 | Claude: flit link to miniNOC (programs, far end, host code, tests), fault campaign and its model, SPI and I2C device programs. No RTL change. Direction (NoC link, fault classification as in MINERVA P5) from my earlier projects | TODO |
+| 2026-12-31 | Claude: C host driver, ZedBoard demo design, Vivado script, co-simulation of the C host with the RTL | TODO |

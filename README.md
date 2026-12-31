@@ -30,12 +30,14 @@ JTAG, the flit link and both device programs were written after the RTL and need
 ## Status
 
 - 21 system tests, plus 5 against the full miniNOC. All 26 pass on RTL and on the pre-layout gate netlist.
+- The C host in `host/` runs unmodified against the RTL (`test/host/run.sh`): 960 faults through the
+  ZedBoard design's pin path, 297 recovered, none corrupted.
 - The engine's timing contract is proven for every program and every input (`formal/engine`), and
   the FIFO never loses or reorders data (`formal/sync_fifo`). 7 injected bugs are all caught.
 - Trial layout on the 8x4 floorplan with an older OpenROAD: 38 % utilisation, 50 MHz met with
   10.9 ns to spare in the slow corner, hold met in all three corners. Wire delays were estimated
   from global routing, without power grid, detailed routing or DRC. The GDS action is the real answer.
-- **Not done:** GDS, precheck, post-layout simulation, tests on real hardware.
+- **Not done:** GDS, precheck, post-layout simulation, tests on real hardware (the ZedBoard design is written and simulated, not yet built).
 - **Known limits:** a fault can pull a line low, not force it high. SPI covers mode 0 only.
 
 ## Layout
@@ -49,6 +51,8 @@ JTAG, the flit link and both device programs were written after the RTL and need
 | `asm/` | assembler, programs, host helpers |
 | `test/` | cocotb system tests with independent bus models |
 | `test/noc/` | the network tests and fault campaign, with miniNOC's RTL |
+| `host/` | host driver in plain C, and the network demo |
+| `fpga/zed/` | ZedBoard demo: this chip and miniNOC joined by real wires |
 | `formal/` | proofs, using miniNOC's BMC + k-induction + mutant method |
 | `docs/isa.md` | instruction set and host commands |
 
@@ -58,6 +62,7 @@ JTAG, the flit link and both device programs were written after the RTL and need
 pip install -r test/requirements.txt yowasp-yosys z3-solver yices-solver   # and Icarus Verilog 13
 (cd test && make)                     # system tests
 python3 test/noc/run.py               # network tests
+test/host/run.sh 60 pins              # C host against the RTL, needs Verilator 5
 formal/engine/run.sh                  # proofs
 formal/sync_fifo/run.sh
 LIB=<sg13cmos5l typ .lib> synth/area.sh
