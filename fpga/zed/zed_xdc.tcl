@@ -16,6 +16,14 @@ for {set i 0} {$i < 8} {incr i} {
   set_property -dict [list PACKAGE_PIN [lindex $led $i] IOSTANDARD LVCMOS33] [get_ports "led[$i]"]
 }
 ## Every crossing goes through two-flop synchronisers, on the link and at the host port.
+## Those in the chip and in flit_link are marked here, so the chip's RTL stays as taped out.
+set sync {}
+foreach c [get_cells -quiet -hierarchical -filter {IS_SEQUENTIAL}] {
+  if {[regexp {/(pin_m|pin_s|rst_q|csn_q|mosi_q|d_q)_reg\[\d\]$} $c] ||
+      [regexp {/(sck_q|frm_q|ck_q|ack_q)_reg\[[01]\]$} $c]} { lappend sync $c }
+}
+puts "SYNCHRONISER FLOPS MARKED: [llength $sync]"
+if {[llength $sync]} { set_property ASYNC_REG TRUE $sync }
 set_clock_groups -asynchronous -group [get_clocks clk_fpga_0] -group [get_clocks clk_fpga_1]
 set_false_path -from [get_ports {sw0 ja[*] jb[*]}]
 set_false_path -to   [get_ports {led[*] ja[*] jb[*]}]

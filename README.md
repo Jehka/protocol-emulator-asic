@@ -34,10 +34,11 @@ JTAG, the flit link and both device programs were written after the RTL and need
   ZedBoard design's pin path, 297 recovered, none corrupted.
 - The engine's timing contract is proven for every program and every input (`formal/engine`), and
   the FIFO never loses or reorders data (`formal/sync_fifo`). 7 injected bugs are all caught.
-- Trial layout on the 8x4 floorplan with an older OpenROAD: 38 % utilisation, 50 MHz met with
-  10.9 ns to spare in the slow corner, hold met in all three corners. Wire delays were estimated
-  from global routing, without power grid, detailed routing or DRC. The GDS action is the real answer.
-- **Not done:** GDS, precheck, post-layout simulation, tests on real hardware (the ZedBoard design is written and simulated, not yet built).
+- The Tiny Tapeout GDS action passes on 8x4 tiles: routing, DRC, LVS and antenna clean, no setup or
+  hold violations at 50 MHz in the slow, typical and fast corners, and Tiny Tapeout's precheck passes.
+  The 21 system tests also pass on the post-layout netlist.
+- The ZedBoard design builds and meets timing in Vivado 2025.2.
+- **Not done:** tests on real hardware.
 - **Known limits:** a fault can pull a line low, not force it high. SPI covers mode 0 only.
 
 ## Layout

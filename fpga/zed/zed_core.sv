@@ -18,10 +18,12 @@ module zed_core
   output logic [7:0] led
 );
   localparam int ME = 3;
-  logic [2:0] rc = '0, rn = '0;
+  // ASYNC_REG: real flip-flops placed side by side. Without it Vivado packs these into
+  // shift-register LUTs, which are no use as synchronisers.
+  (* ASYNC_REG = "TRUE" *) logic [2:0] rc = '0, rn = '0;
   always_ff @(posedge clk_chip) rc <= {rc[1:0], !host_rst};
   always_ff @(posedge clk_noc)  rn <= {rn[1:0], !host_rst};
-  logic [1:0] up; always_ff @(posedge clk_chip) up <= {up[0], use_pins_i};
+  (* ASYNC_REG = "TRUE" *) logic [1:0] up; always_ff @(posedge clk_chip) up <= {up[0], use_pins_i};
   wire use_pins = up[1];
 
   logic [7:0] uo, po, poe, pi, far_o;

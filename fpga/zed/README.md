@@ -4,16 +4,17 @@ The chip's RTL and a complete miniNOC in one FPGA, joined by eight real wires be
 connectors. The processor runs `host/noc_demo.c`: it joins the fabric, uses its memory, then
 injects 960 faults into its own link and checks the memory after each one.
 
-**Tested so far:** the C host against this RTL in Verilator (`test/host/run.sh 1 pins`).
-**Not yet:** Vivado build, timing, the board itself.
+**Tested so far:** the C host against this RTL in Verilator (`test/host/run.sh 1 pins`), and the Vivado
+build, which meets timing.  **Not yet:** the board itself.
 
 ## Before going to the lab
 
 1. `vivado -mode batch -source fpga/zed/build.tcl` from the repo root. `SETUP WNS` and `HOLD WHS`
    must both be positive.
-2. In Vitis: platform from `build/zed/zed.xsa` (standalone, `ps7_cortexa9_0`), then an *Empty
-   Application (C)* with `pemu.c`, `pemu.h`, `noc_demo.c`, `noc_demo.h`, `programs.h` and `zed_main.c` from `host/`.
-   Build it. After any new Vivado build, use *Switch XSA* and rebuild the platform too.
+2. `vitis -s fpga/zed/app.py` builds the program into `build/zed_vitis`. Rerun it after every Vivado
+   build, so the software and the bitstream always match. Then open that folder in Vitis to run it.
+   By hand instead: platform from `build/zed/zed.xsa` (standalone, `ps7_cortexa9_0`), then an *Empty
+   Application* with `pemu.c`, `pemu.h`, `noc_demo.c`, `noc_demo.h`, `programs.h` and `zed_main.c` from `host/`.
 
 Bring: 8 female-to-female or male-to-male jumpers to suit the Pmods, micro-USB cables for JTAG (J17)
 and UART (J14), the laptop, and a logic analyser if the lab has one.

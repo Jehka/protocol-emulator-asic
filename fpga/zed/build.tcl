@@ -12,8 +12,22 @@ if {![file exists src/engine.sv]} { error "src/engine.sv not found" }
 if {[llength [get_projects -quiet]]} { close_project }
 file delete -force $outdir
 create_project zed $outdir -part xc7z020clg484-1
-set bp [lindex [lsort [get_board_parts -quiet *zedboard*]] end]
-if {$bp eq ""} { error "ZedBoard board files are not installed (Vivado Store > Boards)" }
+# Boards installed from the Vivado Store live in the user's own folder, and batch mode does
+# not look there unless the project says so.
+set stores {}
+foreach v {HOME APPDATA} sub {.Xilinx Xilinx} {
+  if {[info exists ::env($v)]} {
+    lappend stores {*}[glob -nocomplain -types d \
+      [file join [file normalize $::env($v)] $sub Vivado [version -short] xhub board_store xilinx_board_store]]
+  }
+}
+puts "BOARD STORES: $stores"
+if {[llength $stores]} { set_property board_part_repo_paths $stores [current_project] }
+set bp ""
+foreach pat {avnet.com:zedboard:* *:zedboard:*} {
+  if {$bp eq ""} { set bp [lindex [lsort -dictionary [get_board_parts -quiet $pat]] end] }
+}
+if {$bp eq ""} { error "ZedBoard not found in: $stores. Boards seen: [get_board_parts -quiet]" }
 puts "BOARD: $bp"
 set_property board_part $bp [current_project]
 

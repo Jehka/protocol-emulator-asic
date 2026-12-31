@@ -2,8 +2,9 @@
 # Run Tiny Tapeout's GDS flow on this computer, with the same versions as the GitHub action.
 #   synth/gds_local.sh
 # Needs Docker, git, Python 3.11 or newer with venv, about 20 GB of disk and an internet
-# connection the first time. The result is for debugging: the competition wants the GitHub
-# action itself to pass. Versions are from TinyTapeout/tt-gds-action, branch ihp-cmos5l.
+# connection the first time. If the GitHub build hits its 6-hour limit, the competition allows
+# a local build like this one, submitted through Tiny Tapeout's custom GDS action.
+# Versions are from TinyTapeout/tt-gds-action, branch ihp-cmos5l.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LIBRELANE=3.1.0.dev3
