@@ -62,6 +62,7 @@ All times are IST (UTC+5:30), from GitHub's job records and the tools' own logs.
 | 18:59:34 | 19:03:48 | Laptop: Vivado, ZedBoard | `d88a2f9` + script fix | pass: setup +1.734 ns, hold +0.037 ns |
 | 20:12:27 | 20:16:49 | Laptop: Vivado, ZedBoard | `d9f4f94` | pass: setup +2.127 ns, hold +0.033 ns, 1,984 LUTs |
 | - | 20:17:37 | Laptop: Vitis, ZedBoard program | `d9f4f94` | pass |
+| - | 20:29:48 | Laptop: Vitis, ZedBoard program that repeats and reconnects | `71c8579` | pass |
 
 ## Layout
 
