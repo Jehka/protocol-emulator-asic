@@ -70,7 +70,7 @@ if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} { error "implementation
 open_run impl_1
 report_timing_summary -file $outdir/timing.rpt
 report_utilization -file $outdir/util.rpt
-report_cdc -file $outdir/cdc.rpt
+report_cdc -details -file $outdir/cdc.rpt
 puts "SETUP WNS = [get_property SLACK [get_timing_paths -max_paths 1 -setup]] ns"
 puts "HOLD  WHS = [get_property SLACK [get_timing_paths -max_paths 1 -hold]] ns"
 write_hw_platform -fixed -include_bit -force $outdir/zed.xsa

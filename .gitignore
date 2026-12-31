@@ -19,3 +19,6 @@ __pycache__/
 test/noc/sim_build*/
 test/noc/*.xml
 tt/
+vivado*.log
+vivado*.jou
+.Xil/

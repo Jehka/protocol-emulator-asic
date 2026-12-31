@@ -37,9 +37,31 @@ JTAG, the flit link and both device programs were written after the RTL and need
 - The Tiny Tapeout GDS action passes on 8x4 tiles: routing, DRC, LVS and antenna clean, no setup or
   hold violations at 50 MHz in the slow, typical and fast corners, and Tiny Tapeout's precheck passes.
   The 21 system tests also pass on the post-layout netlist.
-- The ZedBoard design builds and meets timing in Vivado 2025.2.
+- The ZedBoard design builds and meets timing in Vivado 2025.2, and its program builds in Vitis.
 - **Not done:** tests on real hardware.
 - **Known limits:** a fault can pull a line low, not force it high. SPI covers mode 0 only.
+
+## Run log
+
+All times are IST (UTC+5:30), from GitHub's job records and the tools' own logs. Failed runs are kept.
+
+**31 December 2026**
+
+| Start | End | Run | Commit | Result |
+|---|---|---|---|---|
+| 14:35:53 | 14:37:05 | [GitHub: 21 system tests](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52936555786/job/163892041185) | `59818aa` | pass |
+| 14:35:53 | 17:16:58 | [GitHub: GDS](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52936555803/job/163892041400) | `59818aa` | pass |
+| 16:06:57 | 16:07:37 | [GitHub: 21 system tests](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52949319263/job/163934700377) | `6d3efd6` | pass |
+| 16:06:57 | 17:38:39 | [GitHub: GDS](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52949319252/job/163934699917) | `6d3efd6` | pass |
+| 17:17:01 | 17:27:31 | [GitHub: tests on the post-layout netlist](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52936555803/job/163966746854) | `59818aa` | pass |
+| 17:17:01 | 19:37:35 | [GitHub: Tiny Tapeout precheck](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52936555803/job/163966746814) | `59818aa` | pass |
+| 17:38:42 | 17:44:44 | [GitHub: tests on the post-layout netlist](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52949319252/job/163976450604) | `6d3efd6` | pass |
+| 17:38:42 | 19:50:43 | [GitHub: Tiny Tapeout precheck](https://github.com/Jehka/protocol-emulator-asic/actions/runs/52949319252/job/163976450667) | `6d3efd6` | pass |
+| 18:46:04 | 18:46:10 | Laptop: Vivado, ZedBoard | `d88a2f9` | failed: script did not find the board files |
+| 18:50:07 | 18:50:12 | Laptop: Vivado, ZedBoard | `d88a2f9` | failed: same |
+| 18:59:34 | 19:03:48 | Laptop: Vivado, ZedBoard | `d88a2f9` + script fix | pass: setup +1.734 ns, hold +0.037 ns |
+| 20:12:27 | 20:16:49 | Laptop: Vivado, ZedBoard | `d9f4f94` | pass: setup +2.127 ns, hold +0.033 ns, 1,984 LUTs |
+| - | 20:17:37 | Laptop: Vitis, ZedBoard program | `d9f4f94` | pass |
 
 ## Layout
 
@@ -53,7 +75,7 @@ JTAG, the flit link and both device programs were written after the RTL and need
 | `test/` | cocotb system tests with independent bus models |
 | `test/noc/` | the network tests and fault campaign, with miniNOC's RTL |
 | `host/` | host driver in plain C, and the network demo |
-| `fpga/zed/` | ZedBoard demo: this chip and miniNOC joined by real wires |
+| `fpga/zed/` | ZedBoard demo: this chip and miniNOC in one FPGA |
 | `formal/` | proofs, using miniNOC's BMC + k-induction + mutant method |
 | `docs/isa.md` | instruction set and host commands |
 
